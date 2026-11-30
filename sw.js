@@ -5,7 +5,8 @@
  * 100% offline — toutes les ressources sont embarquées dans index.html
  */
 
-const CACHE_NAME = 'scan-eps-v24';
+const CACHE_PREFIX = 'scan-eps-';
+const CACHE_NAME = CACHE_PREFIX + 'v25';
 const CACHE_ASSETS = [
   './',
   './index.html',
@@ -32,7 +33,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
