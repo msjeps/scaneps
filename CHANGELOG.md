@@ -9,13 +9,13 @@
 - **Résultat du scan lisible** : le compte à rebours écrasait aussitôt le bandeau (« ajouté », « Déjà enregistré », « QR tronqué »). Le résultat reste maintenant affiché jusqu'au scan suivant ; le délai reste dans la case « Secondes avant prochain ». « QR tronqué » est rappelé si le même QR est relu.
 - Testé sur Lenovo TB-X606F le 2026-12-09 : refus, puis scan après autorisation dans les Réglages. Pas testé sur iPad.
 
-## 1.10 - 2026-11-25 (doublons ignorés, sons plus forts, observateur par ligne LaserFit - non publié)
+## 1.10 - 2026-11-25 (doublons ignorés, sons plus forts, observateur par ligne LaserFit, publiée dans la Release `v1.10`)
 
 - **Lignes identiques ignorées** (`traiterQRCode`) : une ligne dont toutes les valeurs sont identiques à une ligne déjà enregistrée (ou répétée dans le même QR) n'est pas ajoutée. Cause : un scan long ou un QR relu enregistrait plusieurs fois les mêmes observations (64 lignes dont une vingtaine de doublons sur le CSV LaserFit du 2026-11-19). Le statut indique « N doublons ignorés » ; si tout est déjà connu : « Déjà enregistré » + deux bips graves + triple vibration, sans toucher au compteur.
 - **Sons** : `playSuccessSound` passe de un sinus à 0,3 de volume à deux notes carrées montantes à 0,9 ; `playDuplicateSound` (deux notes graves) distingue « déjà enregistré » de « ajouté ».
 - **LaserFit** : une ligne `pratiquant|observateur` donne à cette ligne son propre observateur (en-tête = observateur de la 1re observation). Avant, le dernier observateur saisi écrasait tous les autres. Format rétrocompatible.
 - **Vibration plus forte (publiée en 1.11)** : ajout réussi = une vibration longue de 400 ms (120 ms avant) ; doublon ignoré = trois impulsions de 150 ms. Pour l'extérieur, quand le son est couvert par le bruit. Android ne permet pas de régler l'intensité depuis une page web : on joue sur la durée.
-- Cache `scan-eps-v23`. Version affichée et versionCode inchangés : à incrémenter à la construction de l'APK. À publier avant LaserFit.
+- Cache `scan-eps-v23`.
 
 ## 1.11 - 2026-11-26 (vibration plus forte, versionCode 14, cache `scan-eps-v24`)
 
