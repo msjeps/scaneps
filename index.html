@@ -751,7 +751,7 @@
         <div class="en-tete" style="position:relative;">
             <button class="btn-aide" id="btnAide" title="Aide &amp; informations" aria-label="Aide">?</button>
             <h1>Scan EPS</h1>
-            <p>Version 1.11</p>
+            <p>Version 1.12</p>
             <span class="badge-universel">🌟 Scanner universel : regroupe les résultats de plusieurs élèves dans un même fichier</span>
         </div>
 
@@ -948,7 +948,41 @@
         /* ========================================
            DÉMARRAGE DE LA CAMÉRA
            ======================================== */
+        // Message adapté à l'erreur de getUserMedia. Une page web ne peut pas ouvrir les
+        // Réglages : pour un refus, on écrit le chemin exact selon l'appareil.
+        function cameraErrorText(errorName, env) {
+            const reessayer = 'touchez « Démarrer la caméra ».';
+            if (errorName === 'NotFoundError') return 'Aucune caméra trouvée sur cet appareil.';
+            if (errorName === 'NotReadableError') return 'La caméra est déjà utilisée par une autre application.\nFermez-la puis ' + reessayer;
+            if (errorName !== 'NotAllowedError') return 'La caméra n\'a pas pu démarrer.\nPour réessayer, ' + reessayer;
+
+            const ua = env.ua;
+            // iPad en mode « site de bureau » : il se présente comme un Mac, mais il est tactile
+            const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && env.touchPoints > 1);
+            let chemin;
+            if (env.apk) {
+                chemin = 'Réglages Android > Applications > SCAN EPS > Autorisations > Appareil photo.';
+            } else if (ios && /CriOS|FxiOS/.test(ua)) {
+                chemin = 'Réglages > Apps > ' + (/CriOS/.test(ua) ? 'Chrome' : 'Firefox') + ' > Caméra.';
+            } else if (ios && env.standalone) {
+                chemin = 'Réglages > Apps > Safari > Caméra (si besoin, fermez et rouvrez SCAN EPS).';
+            } else if (ios) {
+                chemin = '« aA » dans la barre d\'adresse > Réglages du site web > Caméra > Autoriser (ou Réglages > Apps > Safari > Caméra).';
+            } else if (/Android/.test(ua)) {
+                chemin = 'icône à gauche de l\'adresse > Autorisations > Caméra.';
+            } else {
+                chemin = 'dans les réglages du navigateur, autorisez la caméra pour ce site.';
+            }
+            return 'Pour l\'autoriser : ' + chemin + '\nPuis ' + reessayer;
+        }
+
+        // Un second appui pendant le démarrage ouvrirait un deuxième flux
+        let demarrageEnCours = false;
+
         async function demarrerCamera() {
+            if (demarrageEnCours) return;
+            demarrageEnCours = true;
+            let fluxObtenu = false;
             try {
                 const constraints = {
                     video: {
@@ -959,6 +993,7 @@
                 };
 
                 stream = await navigator.mediaDevices.getUserMedia(constraints);
+                fluxObtenu = true;
                 video.srcObject = stream;
 
                 const piste = stream.getVideoTracks()[0];
@@ -990,7 +1025,18 @@
 
             } catch (error) {
                 console.error('Erreur caméra:', error);
-                afficherModale('Caméra inaccessible', 'Impossible d\'accéder à la caméra. Vérifiez les permissions.');
+                // Flux obtenu : l'échec vient de la suite (lecture vidéo...), pas d'un refus
+                const nom = fluxObtenu ? '' : (error && error.name);
+                arreterCamera(); // coupe le flux et réactive « Démarrer la caméra »
+                const message = cameraErrorText(nom, {
+                    ua: navigator.userAgent,
+                    touchPoints: navigator.maxTouchPoints,
+                    standalone: navigator.standalone === true,
+                    apk: location.hostname === 'appassets.androidplatform.net'
+                });
+                afficherModale(nom === 'NotAllowedError' ? 'Caméra refusée' : 'Caméra inaccessible', message);
+            } finally {
+                demarrageEnCours = false;
             }
         }
 
@@ -1472,9 +1518,14 @@
                 });
                 console.log('Format : ' + source + ' | ' + cols.length + ' colonnes | ' + rows.length + ' ligne(s), ' + nbDoublons + ' doublon(s)');
 
+                // VB EPS / LaserFit tronquent le QR trop gros en ajoutant "...+N obs" : sans ce
+                // contrôle, les observations manquantes seraient perdues sans aucun signal.
+                const mTronque = format === 'multilignes' && texte.match(/^\.\.\.\+(\d+)\s*obs/m);
+
                 if (rows.length === 0) {
                     updateStatut('ℹ️ Déjà enregistré : ' + nbDoublons + ' ligne' + (nbDoublons > 1 ? 's' : '') +
-                        ' identique' + (nbDoublons > 1 ? 's' : '') + ' ignorée' + (nbDoublons > 1 ? 's' : ''), 'statut-warning');
+                        ' identique' + (nbDoublons > 1 ? 's' : '') + ' ignorée' + (nbDoublons > 1 ? 's' : '') +
+                        (mTronque ? ' - QR tronqué : ' + mTronque[1] + ' observation(s) manquante(s)' : ''), 'statut-warning');
                     playDuplicateSound();
                     if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 150]);
                     return;
@@ -1499,9 +1550,6 @@
 
                 const nb = rows.length;
                 const txtDoublons = nbDoublons > 0 ? ' (' + nbDoublons + ' doublon' + (nbDoublons > 1 ? 's' : '') + ' ignoré' + (nbDoublons > 1 ? 's' : '') + ')' : '';
-                // VB EPS / LaserFit tronquent le QR trop gros en ajoutant "...+N obs" : sans ce
-                // contrôle, les observations manquantes seraient perdues sans aucun signal.
-                const mTronque = format === 'multilignes' && texte.match(/^\.\.\.\+(\d+)\s*obs/m);
                 if (mTronque) {
                     updateStatut(
                         '⚠️ ' + nb + ' enregistrement' + (nb > 1 ? 's' : '') + ' [' + source + '] - QR tronqué : ' +
@@ -1552,20 +1600,17 @@
             let secondesRestantes = cooldownSecondes;
             
             document.getElementById('compteurCooldown').textContent = secondesRestantes;
-            updateStatut(`⏳ Veuillez attendre ${secondesRestantes}s avant le prochain scan`, 'statut-cooldown');
-
+            // Le bandeau garde le résultat du scan (ajouté, déjà enregistré, QR tronqué) :
+            // le compte à rebours a sa propre case
             const intervalCooldown = setInterval(() => {
                 secondesRestantes--;
                 document.getElementById('compteurCooldown').textContent = secondesRestantes;
                 
-                if (secondesRestantes > 0) {
-                    updateStatut(`⏳ Veuillez attendre ${secondesRestantes}s avant le prochain scan`, 'statut-cooldown');
-                } else {
+                if (secondesRestantes <= 0) {
                     clearInterval(intervalCooldown);
                     cooldownActif = false;
                     dernierQRCode = '';
                     document.getElementById('compteurCooldown').textContent = '0';
-                    updateStatut('🔍 Prêt pour le prochain scan', 'statut-scan-actif');
                 }
             }, 1000);
         }
@@ -2143,7 +2188,7 @@
                 </div>
 
                 Application conçue par <strong>Nathalie Prenois</strong>, enseignante EPS<br>
-                Collège Mont Saint Jean &nbsp;·&nbsp; Version 1.11
+                Collège Mont Saint Jean &nbsp;·&nbsp; Version 1.12
             </div>
         </div>
     </div>

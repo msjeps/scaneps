@@ -6,7 +6,7 @@
  */
 
 const CACHE_PREFIX = 'scan-eps-';
-const CACHE_NAME = CACHE_PREFIX + 'v25';
+const CACHE_NAME = CACHE_PREFIX + 'v28';
 const CACHE_ASSETS = [
   './',
   './index.html',

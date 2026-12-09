@@ -1,5 +1,14 @@
 # Changelog - SCAN EPS
 
+## 1.12 - 2026-12-09 (messages d'erreur caméra, versionCode 17, cache `scan-eps-v28`, publiée dans la Release `v1.12`)
+
+- **Caméra refusée ou indisponible** (`cameraErrorText`, repris de LaserFit 2.8) : le message distingue refus, absence de caméra, caméra déjà utilisée et autre erreur. Pour un refus, il donne le chemin d'autorisation selon l'appareil (APK, iOS Safari / Chrome / Firefox / app installée, Android navigateur, autre).
+- Chemin de l'APK : « Autorisations > Appareil photo », le libellé réel des Réglages sur la Lenovo TB-X606F (et non « Caméra »).
+- Une erreur survenue après l'obtention du flux n'est plus annoncée comme un problème d'autorisation, et le flux est coupé.
+- Un second appui sur « Démarrer la caméra » pendant le démarrage est ignoré.
+- **Résultat du scan lisible** : le compte à rebours écrasait aussitôt le bandeau (« ajouté », « Déjà enregistré », « QR tronqué »). Le résultat reste maintenant affiché jusqu'au scan suivant ; le délai reste dans la case « Secondes avant prochain ». « QR tronqué » est rappelé si le même QR est relu.
+- Testé sur Lenovo TB-X606F le 2026-12-09 : refus, puis scan après autorisation dans les Réglages. Pas testé sur iPad.
+
 ## 1.10 - 2026-11-25 (doublons ignorés, sons plus forts, observateur par ligne LaserFit - non publié)
 
 - **Lignes identiques ignorées** (`traiterQRCode`) : une ligne dont toutes les valeurs sont identiques à une ligne déjà enregistrée (ou répétée dans le même QR) n'est pas ajoutée. Cause : un scan long ou un QR relu enregistrait plusieurs fois les mêmes observations (64 lignes dont une vingtaine de doublons sur le CSV LaserFit du 2026-11-19). Le statut indique « N doublons ignorés » ; si tout est déjà connu : « Déjà enregistré » + deux bips graves + triple vibration, sans toucher au compteur.
